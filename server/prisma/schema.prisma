@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                Int      @id @default(autoincrement())
+  username          String   @unique @map("username")
+  name              String
+  email             String   @unique
+  passwordHash      String   @map("password_hash")
+  bio               String?
+  avatar            String?
+  headline          String?
+  bgType            String   @default("solid") @map("bg_type")
+  bgColor           String   @default("#ffffff") @map("bg_color")
+  bgGradientStart   String   @default("#ffffff") @map("bg_gradient_start")
+  bgGradientEnd     String   @default("#6366f1") @map("bg_gradient_end")
+  textColor         String   @default("#000000") @map("text_color")
+  buttonColor       String   @default("#6366f1") @map("button_color")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  emailVerifiedAt   DateTime? @map("email_verified_at")
+  seoTitle          String?  @map("seo_title")
+  seoDescription    String?  @map("seo_description")
+  socialImage       String?  @map("social_image")
+  customDomain      String?  @unique @map("custom_domain")
+  googleAnalyticsId String? @map("google_analytics_id")
+  metaPixelId       String? @map("meta_pixel_id")
+  tiktokPixelId     String? @map("tiktok_pixel_id")
+  plan              String   @default("FREE")
+  planStatus        String   @default("ACTIVE") @map("plan_status")
+  billingCustomerId String?  @unique @map("billing_customer_id")
+  role              String   @default("USER")
+  suspendedAt       DateTime? @map("suspended_at")
+  themeTemplate     String   @default("SOFT") @map("theme_template")
+  fontFamily        String   @default("SYSTEM") @map("font_family")
+  backgroundImage   String?  @map("background_image")
+
+  links             Link[]
+  sessions          Session[]
+  passwordResetTokens PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  reports           AbuseReport[]
+
+  @@map("users")
+}
+
+model AbuseReport {
+  id        String   @id @default(cuid())
+  userId    Int      @map("user_id")
+  reason    String
+  details   String?
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("abuse_reports")
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    Int      @map("user_id")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    Int      @map("user_id")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    Int      @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Link {
+  id        String      @id @default(cuid())
+  userId    Int         @map("user_id")
+  title     String
+  url       String
+  icon      String?
+  position  Int         @default(0)
+  isActive  Boolean     @default(true) @map("is_active")
+  startsAt  DateTime?   @map("starts_at")
+  endsAt    DateTime?   @map("ends_at")
+  blockType String      @default("LINK") @map("block_type")
+  description String?
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clicks    LinkClick[]
+
+  @@map("links")
+}
+
+model LinkClick {
+  id        String   @id @default(cuid())
+  linkId    String   @map("link_id")
+  ip        String?
+  userAgent String?  @map("user_agent")
+  referrer  String?
+  deviceType String? @map("device_type")
+  country    String?
+  browser    String?
+  os         String?
+  clickedAt DateTime @default(now()) @map("clicked_at")
+
+  link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@map("link_clicks")
+}
